@@ -228,6 +228,14 @@ export function useRegisterForm(options: UseRegisterFormOptions = {}) {
       };
     }
 
+    // Handle error as a plain string message
+    if (typeof obj?.error === "string") {
+      return {
+        message: mapToFriendlyMessage(obj.error, status),
+        status,
+      };
+    }
+
     if (obj?.message) {
       const fieldErrors: Record<string, string> = {};
       if (obj.fieldErrors && typeof obj.fieldErrors === "object") {

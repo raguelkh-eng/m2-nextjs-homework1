@@ -49,12 +49,15 @@ export default function RegisterForm() {
       const result = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        throw new Error(
+        const err = new Error(
           result.error?.description ||
             result.error?.message ||
             result.message ||
-            "Registration failed",
-        );
+            `Request failed with status ${res.status}`,
+        ) as Error & { status?: number; data?: unknown };
+        err.status = res.status;
+        err.data = result;
+        throw err;
       }
 
       // Handle authentication token from backend response if present.
