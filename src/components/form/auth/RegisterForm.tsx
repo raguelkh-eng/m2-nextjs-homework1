@@ -27,6 +27,7 @@ export default function RegisterForm() {
     showPassword,
     showConfirmPassword,
     serverError,
+    backendError,
     handleChange,
     handleRegisterForm,
     setCountryCode,
@@ -38,18 +39,28 @@ export default function RegisterForm() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          username: data.username,
           email: data.email,
           password: data.password,
           phoneNumber: data.fullPhone,
+          ...(data.username ? { username: data.username } : {}),
         }),
       });
 
       const result = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        throw new Error(result.error || result.message || "Registration failed");
+        throw new Error(
+          result.error?.description ||
+            result.error?.message ||
+            result.message ||
+            "Registration failed",
+        );
       }
+
+      // Handle authentication token from backend response if present.
+      const token = (result as { accessToken?: string; token?: string })
+        ?.accessToken ||
+        (result as { accessToken?: string; token?: string })?.token;
 
       router.push("/login");
     },
@@ -74,15 +85,17 @@ export default function RegisterForm() {
             </div>
 
             <form onSubmit={handleRegisterForm} className="space-y-5">
-              {serverError && (
+              {serverError || (backendError?.message && !backendError?.fieldErrors) ? (
                 <div
                   role="alert"
-                  className="flex items-center gap-3 px-4 py-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm"
+                  className="flex items-center gap-3 px-4 py-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm mb-4"
                 >
                   <AlertCircle className="size-4 shrink-0" />
-                  <span>{serverError}</span>
+                  <span>
+                    {serverError || backendError?.message}
+                  </span>
                 </div>
-              )}
+              ) : null}
 
               <div className="space-y-2">
                 <label className="flex items-center gap-2 text-sm font-medium text-foreground">

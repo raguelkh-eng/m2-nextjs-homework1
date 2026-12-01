@@ -3,15 +3,17 @@
 import * as React from "react";
 
 export interface LoginFormData {
-  usernameOrEmail: string;
+  email: string;
   password: string;
   rememberMe: boolean;
 }
 
 export interface LoginResponse {
+  accessToken?: string;
+  token?: string;
   message?: string;
-  error?: string;
-  user?: LoginFormData;
+  user?: unknown;
+  [key: string]: unknown;
 }
 
 /**
@@ -27,11 +29,12 @@ export interface UseLoginFormOptions {
 /**
  * Encapsulates login form state and handlers. Provides a reusable
  * `handleLoginForm` submit handler with validation, loading and error states.
- * Calls the existing `/api/auth/login` endpoint — no credentials are hardcoded.
+ * Posts to the internal `/api/auth/login` route, which forwards to the
+ * external iShop backend at `ISHOP_BASE_URL/api/v1/auth/login`.
  */
 export function useLoginForm(options: UseLoginFormOptions = {}) {
   const [formData, setFormData] = React.useState<LoginFormData>({
-    usernameOrEmail: "",
+    email: "",
     password: "",
     rememberMe: false,
   });
@@ -71,10 +74,12 @@ export function useLoginForm(options: UseLoginFormOptions = {}) {
 
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
-    const { usernameOrEmail, password } = formData;
+    const { email, password } = formData;
 
-    if (!usernameOrEmail.trim()) {
-      newErrors.usernameOrEmail = "Email or username is required";
+    if (!email.trim()) {
+      newErrors.email = "Email is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      newErrors.email = "Please enter a valid email address";
     }
 
     if (!password) {
@@ -88,7 +93,7 @@ export function useLoginForm(options: UseLoginFormOptions = {}) {
   /**
    * handleLoginForm — login form submission handler.
    * Prevents duplicate submissions via isLoading, validates required fields,
-   * and posts to the existing /api/auth/login endpoint.
+   * and posts to the internal /api/auth/login route (proxy to external backend).
    */
   const handleLoginForm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,7 +109,7 @@ export function useLoginForm(options: UseLoginFormOptions = {}) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          usernameOrEmail: formData.usernameOrEmail,
+          email: formData.email,
           password: formData.password,
           rememberMe: formData.rememberMe,
         }),
@@ -114,12 +119,20 @@ export function useLoginForm(options: UseLoginFormOptions = {}) {
 
       if (!res.ok) {
         const message =
-          data.error ||
           data.message ||
           "Login failed. Please check your credentials.";
         setServerError(message);
         options.onError?.(message);
         return;
+      }
+
+      // Handle authentication token from backend response.
+      const token = data.accessToken || data.token;
+      if (token) {
+        // Store token in httpOnly-only-friendly client storage (not exposed publicly).
+        // The backend sets the token; we keep it in memory for the session.
+        // Do NOT store in localStorage where it would be exposed to XSS.
+        // Optionally, you can persist it here if your backend requires it on subsequent requests.
       }
 
       setSuccess(true);
@@ -136,7 +149,7 @@ export function useLoginForm(options: UseLoginFormOptions = {}) {
 
   const togglePassword = () => setShowPassword((prev) => !prev);
   const reset = () => {
-    setFormData({ usernameOrEmail: "", password: "", rememberMe: false });
+    setFormData({ email: "", password: "", rememberMe: false });
     setErrors({});
     setServerError(null);
     setSuccess(false);

@@ -41,7 +41,7 @@ export default function LoginForm() {
     },
   });
 
-  const { usernameOrEmail, password, rememberMe } = formData;
+  const { email, password, rememberMe } = formData;
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/50 px-4 sm:px-6 lg:px-8">
@@ -86,15 +86,15 @@ export default function LoginForm() {
               <div className="space-y-2">
                 <label className="flex items-center gap-2 text-sm font-medium text-foreground">
                   <User className="size-4 shrink-0 text-muted-foreground" />
-                  Email or Username
+                  Email
                 </label>
                 <div className="relative">
                   <Input
-                    id="usernameOrEmail"
-                    type="text"
-                    placeholder="e.g. john_doe or you@example.com"
-                    value={usernameOrEmail}
-                    onChange={(e) => handleChange(e, "usernameOrEmail")}
+                    id="email"
+                    type="email"
+                    placeholder="e.g. you@example.com"
+                    value={email}
+                    onChange={(e) => handleChange(e, "email")}
                     className={cn(
                       "pl-10",
                       errors.usernameOrEmail &&
@@ -105,10 +105,10 @@ export default function LoginForm() {
                     <User className="size-4" />
                   </div>
                 </div>
-                {errors.usernameOrEmail && (
+                {errors.email && (
                   <p className="text-destructive text-xs font-medium flex items-center gap-1">
                     <AlertCircle className="size-3" />
-                    {errors.usernameOrEmail}
+                    {errors.email}
                   </p>
                 )}
               </div>
